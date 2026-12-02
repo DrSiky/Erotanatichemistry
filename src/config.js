@@ -54,7 +54,7 @@ window.ATLAS_CFG.TOURS=[
   ['perris','Leonhard, Angst y Perris separan formas unipolares y bipolares.'],['tb1','Trastorno bipolar I en el DSM-5-TR y la CIE-11.'],['tb2','Trastorno bipolar II: la depresión domina el curso.'],
   ['cicl','Ciclotimia.'],['bp3b','Hipomanía breve recurrente (Angst, Zúrich).'],['tempcicl','Temperamentos afectivos (Akiskal).'],['bp3','Viraje por antidepresivos.'],
   ['dmko','Depresión mixta de Koukopoulos.'],['dsm2','El especificador DSM-5 de rasgos mixtos.'],['ind_bipdep','Indicadores de bipolaridad en un episodio depresivo.'],
-  ['conv_bip','Conversión de depresión mayor a trastorno bipolar.'],['mapa_integr','El atlas clínico-geométrico del espectro afectivo (PDF incrustado).']]},
+  ['conv_bip','Conversión de depresión mayor a trastorno bipolar.'],['mapa_integr','El atlas clínico-geométrico del espectro afectivo, v4.0 (PDF incrustado).']]},
  {t:'Chemsex en urgencias y en consulta',d:'Sustancias, complicaciones, evaluación y reducción de daños',s:[
   ['chemsex_s','Definición, contexto y evaluación del chemsex.'],['ghb_gbl','GHB/GBL: margen estrecho, coma y abstinencia grave.'],['mefed','Mefedrona y catinonas.'],['catinonas_nuevas','Catinonas de nueva generación (3-MMC, α-PVP).'],
   ['metanf','Metanfetamina: psicosis y neurotoxicidad.'],['slam','Slamming: consumo inyectado.'],['poppers','Poppers, sildenafilo y otras sustancias del contexto sexual.'],['ketamina_rec','Ketamina recreativa.'],
