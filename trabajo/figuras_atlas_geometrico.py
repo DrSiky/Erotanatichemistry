@@ -10,7 +10,7 @@ BY = {n['id']: n for n in N}
 P2 = {}
 for n in N:
     if n.get('origen') == 'atlas-geometrico' and n.get('pdf'):
-        if n['id'].startswith('ag_mono_'):
+        if n['id'].startswith(('ag_mono_', 'ag_tema_')):
             for s in n.get('sec', []):
                 m = re.search(r'\(p\. (\d+)\)$', s['t'])
                 if m: P2[int(m.group(1))] = n['id']
@@ -24,7 +24,7 @@ const LV = {1:'E1 guía',2:'E2 metaanálisis o RS',3:'E3 ensayo',4:'E4 cohorte o
 def js(o): return json.dumps(o, ensure_ascii=False)
 out = []
 # ---------------- síntesis por capítulo
-for c in D['chapters']:
+for SI, c in enumerate(D['chapters']):
     cid = chid(c); num = c['num']
     key = 'mat_ag_sintesis_' + ('cap%02d' % int(num) if num.isdigit() else 'apendice')
     title = (f'Atlas geométrico, capítulo {num}: {c["title"]}. Pregunta, ideas y síntesis con nivel de evidencia' if num.isdigit()
@@ -42,25 +42,31 @@ for c in D['chapters']:
         nid = P2.get(e['p'])
         if not nid or nid not in BY: continue
         lab = re.sub(r'\s+', ' ', e['title'].replace('  ·  ', ' · '))
-        if nid.startswith('ag_mono_'):
+        if nid.startswith(('ag_mono_', 'ag_tema_')):
             if nid in seen: continue
             seen.add(nid); pages = [x['p'] for x in c['entries'] if P2.get(x['p']) == nid]
             lams.append([f'pp. {pages[0]}–{pages[-1]}' if len(pages) > 1 else f'p. {pages[0]}', BY[nid]['n'], nid])
         else:
             lams.append([f'p. {e["p"]}', lab, nid])
+    VWN = {'nos': 'Nosología', 'sem': 'Semiología', 'eti': 'Etiopatogenia', 'ter': 'Terapéutica', 'hist': 'Historia'}
+    cnt = {}
+    for _, _, nid in lams:
+        for r in BY[nid].get('rel', []):
+            if r in BY and not r.startswith('ag_') and r != 'mapa_integr': cnt[r] = cnt.get(r, 0) + 1
+    rel = [[VWN.get(BY[r]['vw'], BY[r]['vw']), BY[r]['n'], r] for r, _ in sorted(cnt.items(), key=lambda x: (-x[1], BY[x[0]]['n']))[:10]]
     refs = [r for r in BY[cid]['refs'] if re.search(r'\(\d{4}', r)][:40]
     refs = [ATL] + refs
     cap = (f'Traslado de la portada y de la síntesis del capítulo {num} del atlas clínico-geométrico (pp. {c["a"]}–{c["z"]}). ' if num.isdigit() else f'Traslado de la portada y de la síntesis del apéndice del atlas clínico-geométrico (pp. {c["a"]}–{c["z"]}). ') + \
-          'Arriba, la pregunta clínica del capítulo y sus tres ideas, cada una enlazada a la ficha de su lámina. En medio, la síntesis en tres bloques (lo establecido, lo propuesto y lo abierto): cada afirmación conserva su nivel de evidencia (E1 guía, E2 metaanálisis o revisión sistemática, E3 ensayo, E4 cohorte, estudio transversal o análisis post hoc, E5 serie o estudio abierto, E6 opinión de experto o consenso, E7 preclínico) y sus claves bibliográficas con año, que se resuelven en las referencias de la figura y de cada ficha. Debajo, lo que prevalece cuando las fuentes discrepan y el índice de láminas, con enlace a su ficha. El nivel de evidencia describe el tipo de fuente, no la importancia clínica de la afirmación.'
+          'Arriba, la pregunta clínica del capítulo y sus tres ideas, cada una enlazada a la ficha que contiene su lámina. En medio, la síntesis en tres bloques (lo establecido, lo propuesto y lo abierto): cada afirmación conserva su nivel de evidencia (E1 guía, E2 metaanálisis o revisión sistemática, E3 ensayo, E4 cohorte, estudio transversal o análisis post hoc, E5 serie o estudio abierto, E6 opinión de experto o consenso, E7 preclínico) y sus claves bibliográficas con año, que se resuelven en las referencias de la figura y de cada ficha. Debajo, lo que prevalece cuando las fuentes discrepan y el índice de las láminas agrupadas en temas, con enlace a la ficha de cada tema o monografía. El nivel de evidencia describe el tipo de fuente, no la importancia clínica de la afirmación.'
     mod = f'''// Síntesis del capítulo {num} del atlas geométrico (generado por trabajo/figuras_atlas_geometrico.py; se edita allí).
-const DATA = {js({"q": c["q"], "qnote": c["qnote"], "ideas": ideas, "syn": syn, "note": [note[0], notex], "lams": lams, "cid": cid, "pp": f"{c['a']}–{c['z']}"})};
+const DATA = {js({"q": c["q"], "qnote": c["qnote"], "ideas": ideas, "syn": syn, "note": [note[0], notex], "lams": lams, "rel": rel, "cid": cid, "pp": f"{c['a']}–{c['z']}"})};
 const TITLE = {js(title)};{COMMON}
 module.exports = {{
   key: {js(key)},
-  meta: {{ title: TITLE, kind: 'mat', cap: {js(cap)}, refs: {js(refs)}, nodes: [{js(cid)}, 'mapa_integr'] }},
+  meta: {{ title: TITLE, kind: 'mat', cap: {js(cap)}, refs: {js(refs)}, nodes: [{js(cid)}, 'mapa_integr'], serie: {{ id: 'ag_sintesis', t: 'Síntesis de los capítulos del atlas geométrico', i: {SI} }} }},
   draw(Fig) {{
     const W = 2300, X = 50, IW = W - 2 * X;
-    const F = new Fig({{ key: {js(key)}, title: TITLE, w: W, desc: 'Pregunta del capítulo, tres ideas enlazadas a sus láminas, tabla de síntesis con nivel de evidencia E1–E7, criterio de prevalencia e índice de láminas.' }});
+    const F = new Fig({{ key: {js(key)}, title: TITLE, w: W, desc: 'Pregunta del capítulo, tres ideas enlazadas a sus láminas, tabla de síntesis con nivel de evidencia E1–E7, criterio de prevalencia e índice de temas.' }});
     let y = F.band(100, 'Pregunta del capítulo', {{ n: 1 }}) + 24;
     const q = F.box('q', {{ x: X, y, w: IW, type: 'q', fs: 21, node: DATA.cid, title: DATA.q, text: DATA.qnote }});
     y = q.y + q.h + 34;
@@ -74,12 +80,19 @@ module.exports = {{
     let t = F.table({{ x: X, y, fs: 17, cols: [{{ w: 230, label: 'Bloque' }}, {{ w: 300, label: 'Nivel de evidencia' }}, {{ w: IW - 530, label: 'Afirmación, con su clave y año' }}], rows }});
     y = t.y + 30;
     if (DATA.note[1]) {{ const nb = F.box('prev', {{ x: X, y, w: IW, type: 'act', fs: 18, align: 'left', title: DATA.note[0] || 'Qué prevalece', text: DATA.note[1] }}); y = nb.y + nb.h + 34; }}
-    y = F.band(y, 'Láminas del capítulo (pp. ' + DATA.pp + ')', {{ n: 4 }}) + 20;
+    y = F.band(y, 'Temas del capítulo (pp. ' + DATA.pp + ')', {{ n: 4 }}) + 20;
     const half = Math.ceil(DATA.lams.length / 2), cw = (IW - 30) / 2;
     const mk = L => L.map(([p, tt, id]) => [p, {{ t: tt, node: id }}]);
-    const t1 = F.table({{ x: X, y, fs: 16, cols: [{{ w: 130, label: 'Página' }}, {{ w: cw - 130, label: 'Lámina (enlace a su ficha)' }}], rows: mk(DATA.lams.slice(0, half)) }});
-    const t2 = DATA.lams.length > 1 ? F.table({{ x: X + cw + 30, y, fs: 16, cols: [{{ w: 130, label: 'Página' }}, {{ w: cw - 130, label: 'Lámina (enlace a su ficha)' }}], rows: mk(DATA.lams.slice(half)) }}) : t1;
+    const t1 = F.table({{ x: X, y, fs: 16, cols: [{{ w: 130, label: 'Página' }}, {{ w: cw - 130, label: 'Tema o monografía (enlace a su ficha)' }}], rows: mk(DATA.lams.slice(0, half)) }});
+    const t2 = DATA.lams.length > 1 ? F.table({{ x: X + cw + 30, y, fs: 16, cols: [{{ w: 130, label: 'Página' }}, {{ w: cw - 130, label: 'Tema o monografía (enlace a su ficha)' }}], rows: mk(DATA.lams.slice(half)) }}) : t1;
     y = Math.max(t1.y, t2.y) + 30;
+    if (DATA.rel.length) {{
+      y = F.band(y, 'Fichas del atlas nosológico que tratan lo mismo', {{ n: 5 }}) + 20;
+      const rh = Math.ceil(DATA.rel.length / 2), mr = L => L.map(([v, tt, id]) => [v, {{ t: tt, node: id }}]);
+      const r1 = F.table({{ x: X, y, fs: 16, cols: [{{ w: 200, label: 'Vista' }}, {{ w: cw - 200, label: 'Ficha (enlace)' }}], rows: mr(DATA.rel.slice(0, rh)) }});
+      const r2 = DATA.rel.length > 1 ? F.table({{ x: X + cw + 30, y, fs: 16, cols: [{{ w: 200, label: 'Vista' }}, {{ w: cw - 200, label: 'Ficha (enlace)' }}], rows: mr(DATA.rel.slice(rh)) }}) : r1;
+      y = Math.max(r1.y, r2.y) + 30;
+    }}
     F.box('lim', {{ x: X, y, w: IW, type: 'lim', fs: 17, align: 'left', title: 'Límites', text: 'Síntesis editorial del atlas, fechada a 7 de diciembre de 2026. Las cifras proceden de los resúmenes y textos citados; no sustituyen a la lectura de las fuentes ni a la ficha técnica vigente, y no son recomendaciones individuales.' }});
     F.footer('Fuente: Segovia Vera FJ, Atlas clínico-geométrico del espectro afectivo, v4.23 (2026), pp. ' + DATA.pp + '. Claves P###, N##, L## y D## resueltas en las referencias. Esquema docente.');
     return F;
