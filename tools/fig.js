@@ -36,6 +36,7 @@ if (!dry) fs.writeFileSync(path.join(R, 'src/fig', key + '.svg'), svg);
 const mf = path.join(R, 'src/fig/_meta.json'), of = path.join(R, 'src/fig/_orden.json');
 const M = JSON.parse(fs.readFileSync(mf, 'utf8')), O = JSON.parse(fs.readFileSync(of, 'utf8'));
 M[key] = { kind: meta.kind, nodes: [...new Set((meta.nodes || []).concat(linked))], cap: meta.cap, refs: meta.refs, title: meta.title, t: meta.title, cuts };
+if (meta.serie) M[key].serie = meta.serie;
 if (!O.includes(key)) { O.push(key); O.sort(); }
 if (!dry) { fs.writeFileSync(mf, JSON.stringify(M, null, 1) + '\n'); fs.writeFileSync(of, JSON.stringify(O, null, 1) + '\n'); }
 console.log('OK ' + key + ': ' + W + '×' + H + ', ' + g.order.length + ' cajas, ' + linked.length + ' enlaces, ' + (cuts.length + 1) + ' panel(es)');
