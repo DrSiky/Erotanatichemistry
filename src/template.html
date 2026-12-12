@@ -185,7 +185,7 @@ svg.map{width:100%;height:100%;display:block;touch-action:none;cursor:grab}
 svg.map.drag{cursor:grabbing}
 .secbg{opacity:.06}
 body.eink .secbg{opacity:0}
-.ringc{fill:none;stroke:var(--line);stroke-width:.7;stroke-dasharray:2 5}
+.ringc{fill:none;stroke:var(--muted);stroke-width:1.1;stroke-dasharray:7 3;opacity:.75}
 .axis{stroke:var(--line);stroke-width:.5}
 .seclbl{font-family:var(--sans);font-size:9.5px;font-weight:700;letter-spacing:.06em;text-transform:uppercase}
 .ringlbl{font-size:7px;fill:var(--muted);font-weight:700}
@@ -467,8 +467,7 @@ function updFiltBadge(){const n=Object.values(st.f).reduce((a,x)=>a+x.size,0);co
 function updateStat(){updFiltBadge();const pool=viewNodes(st.view);const vis=pool.filter(passes).length;const fs=$('#fstat');if(fs)fs.innerHTML='<b>'+vis+'</b> de '+pool.length+' nodos visibles en esta vista'+(anyFilter()?' · <span class="fon">filtros activos</span>':'');const c=$('#clrAll');if(c)c.disabled=!anyFilter();}
 
 // ---------------- vistas radiales ----------------
-const R0=112,R1=440;const RADIAL={};
-function polar(r,a){const t=a*Math.PI/180;return [r*Math.sin(t),-r*Math.cos(t)];}
+const RADIAL={};
 function arc(r0,r1,a0,a1){const L=(a1-a0)>180?1:0;const p1=polar(r1,a0),p2=polar(r1,a1),p3=polar(r0,a1),p4=polar(r0,a0);
   return 'M'+p1+' A'+r1+','+r1+' 0 '+L+' 1 '+p2+' L'+p3+' A'+r0+','+r0+' 0 '+L+' 0 '+p4+'Z';}
 function shapePath(sh,r){switch(sh){
@@ -478,21 +477,34 @@ function shapePath(sh,r){switch(sh){
   case 'hex':{let d='';for(let i=0;i<6;i++){const a=Math.PI/3*i;d+=(i?'L':'M')+(r*1.1*Math.cos(a)).toFixed(2)+','+(r*1.1*Math.sin(a)).toFixed(2);}return d+'z';}
   case 'star':{let d='';for(let i=0;i<10;i++){const a=Math.PI/5*i-Math.PI/2,rr=i%2?r*.5:r*1.3;d+=(i?'L':'M')+(rr*Math.cos(a)).toFixed(2)+','+(rr*Math.sin(a)).toFixed(2);}return d+'z';}
   default:return 'M'+(-r)+',0a'+r+','+r+' 0 1,0 '+(2*r)+',0a'+r+','+r+' 0 1,0 '+(-2*r)+',0';}}
+/*LAYOUT>*/const R0=112,R1=440;const LAYOUT_MIN=9;function polar(r,a){const t=a*Math.PI/180;return [r*Math.sin(t),-r*Math.cos(t)];}
 const RAD={h:4.4,m:3.5,l:2.9};
-function layout(v){const V=VIEWS[v];const ns=NODES.filter(n=>n.vw===v);const nr=V.rings.length,bw=(R1-R0)/nr;
-  const cnt={};V.sectors.forEach(s=>cnt[s.id]=ns.filter(n=>n.sp===s.id).length);
-  // peso: nodos en el anillo más poblado del sector (lo que limita el espacio) mezclado con el total
-  const need={};V.sectors.forEach(s=>{let mx=0;for(let r=1;r<=nr;r++)mx=Math.max(mx,ns.filter(n=>n.sp===s.id&&n.ring===r).length);need[s.id]=Math.max(3,Math.pow(mx*0.75+cnt[s.id]*0.25,0.72));});
-  const tot=V.sectors.reduce((a,s)=>a+need[s.id],0);const gap=1.2;const avail=360-gap*V.sectors.length;
-  let a=-((need[V.sectors[0].id]/tot)*avail)/2;const secs=[];
-  V.sectors.forEach(s=>{const w=need[s.id]/tot*avail;secs.push({s,a0:a,a1:a+w});a+=w+gap;});
+// Reparto espacial por reglas (sin apelotonar):
+// 1) Anillos: cada uno recibe un área proporcional a sus nodos (con un mínimo), de modo que la densidad sea parecida en todos.
+// 2) Sectores: el ángulo depende de la densidad que exigen sus celdas (nodos / área por grado de cada anillo), con un mínimo legible.
+// 3) Celdas (sector × anillo): los nodos ocupan toda la celda en una rejilla de filas (radiales) y columnas (angulares) casi cuadrada,
+//    con un ángulo propio para cada nodo; el orden es por grupo temático (n.grp), tipo y nombre.
+function layout(v){const V=VIEWS[v];const ns=NODES.filter(n=>n.vw===v);const nr=V.rings.length;
+  const cnt=(s,r)=>ns.filter(n=>n.sp===s&&n.ring===r).length;
+  const dr=[];for(let r=1;r<=nr;r++)dr.push(ns.filter(n=>n.ring===r).length);const dt=dr.reduce((a,b)=>a+b,0)||1;
+  const wr=dr.map(d=>Math.max(0.55/nr,d/dt));const wt=wr.reduce((a,b)=>a+b,0);
+  const rb=[R0];let cum=0;wr.forEach(w=>{cum+=w/wt;rb.push(Math.sqrt(R0*R0+(R1*R1-R0*R0)*cum));});
+  const apd=r=>(rb[r]*rb[r]-rb[r-1]*rb[r-1])/2*Math.PI/180;// área por grado del anillo r
+  const need={};V.sectors.forEach(s=>{let mx=0,sm=0;for(let r=1;r<=nr;r++){const d=cnt(s.id,r)/apd(r);mx=Math.max(mx,d);sm+=d;}need[s.id]=0.65*mx+0.35*sm/nr;});
+  const gap=1.2;const avail=360-gap*V.sectors.length;const MINA=9;const tot0=V.sectors.reduce((a,s)=>a+need[s.id],0)||1;
+  // mínimo legible por sector y reparto del resto según la densidad
+  let free=avail-MINA*V.sectors.length;const ang={};V.sectors.forEach(s=>ang[s.id]=MINA+Math.max(0,free)*need[s.id]/tot0);
+  let a=-ang[V.sectors[0].id]/2;const secs=[];
+  V.sectors.forEach(s=>{const w=ang[s.id];secs.push({s,a0:a,a1:a+w});a+=w+gap;});
   const pos={};
-  secs.forEach(({s,a0,a1})=>{for(let r=1;r<=nr;r++){const list=ns.filter(n=>n.sp===s.id&&n.ring===r).sort((x,y)=>(x.k>y.k?1:x.k<y.k?-1:0)||x.n.localeCompare(y.n,'es'));
-      if(!list.length)continue;const rb0=R0+(r-1)*bw;const rmid=rb0+bw*0.30;const span=(a1-a0)-0.8;const arcLen=rmid*span*Math.PI/180;
-      const cap=Math.max(1,Math.floor(arcLen/8.5));const tiers=Math.min(4,Math.ceil(list.length/cap));
-      list.forEach((n,i)=>{const t=i%tiers;const ang=a0+0.4+span*(i+0.5)/list.length;const rr=rb0+bw*(tiers>3?0.14+0.19*t:0.18+0.22*t);
-        const p=polar(rr,ang);pos[n.id]={x:p[0],y:p[1],a:ang,r:rr,sp:arcLen/list.length*tiers,tier:t,tiers};});}});
-  return {secs,pos,nr,bw};}
+  secs.forEach(({s,a0,a1})=>{for(let r=1;r<=nr;r++){const list=ns.filter(n=>n.sp===s.id&&n.ring===r).sort((x,y)=>String(x.grp||'').localeCompare(String(y.grp||''),'es')||(x.k>y.k?1:x.k<y.k?-1:0)||x.n.localeCompare(y.n,'es'));
+      if(!list.length)continue;const r0=rb[r-1],r1=rb[r];const w=(r1-r0)*0.84,rs=r0+(r1-r0)*0.08;const span=(a1-a0)-0.8;const rm=(r0+r1)/2;const L=rm*span*Math.PI/180;
+      let t=Math.max(1,Math.min(list.length,Math.round(Math.sqrt(list.length*w/L))));while(t>1&&w/t<7)t--;const c=Math.ceil(list.length/t);
+      // cada nodo tiene su propio ángulo (las etiquetas son radiales y no deben quedar en fila); la fila radial alterna dentro de la celda
+      list.forEach((n,i)=>{const row=i%t;const ang=a0+0.4+span*(i+0.5)/list.length;const rr=rs+w*(t===1?0.5:(row+0.5)/t);
+        const p=polar(rr,ang);pos[n.id]={x:p[0],y:p[1],a:ang,r:rr,sp:L/c,tier:row,tiers:t};});}});
+  return {secs,pos,nr,bw:(R1-R0)/nr,rb};}
+/*<LAYOUT*/
 function buildRadial(v){const L=layout(v);const V=VIEWS[v];
   const svg=el('svg',{class:'map',viewBox:'-500 -500 1000 1000',role:'img','aria-label':'Mapa '+V.t});
   const defs=el('defs',{},svg);
@@ -507,8 +519,8 @@ function buildRadial(v){const L=layout(v);const V=VIEWS[v];
     const t=el('text',{class:'seclbl',fill:s.c},bg);const tp=el('textPath',{href:'#'+pid,startOffset:'50%','text-anchor':'middle'},t);
     const arcpx=rr*(a1-a0)*Math.PI/180;tp.textContent=(s.t.length*6.4>arcpx&&s.st)?s.st:s.t;if((s.st||s.t).length*6.4>arcpx)t.style.fontSize=Math.max(6,arcpx/((s.st||s.t).length*0.68))+'px';
     const tt=el('title',{},el('path',{d:arc(R1+3,R1+30,a0,a1),fill:'transparent'},bg));tt.textContent=s.t;});
-  for(let r=0;r<=L.nr;r++)el('circle',{r:R0+r*L.bw,class:'ringc'},bg);
-  const ra=L.secs[0].a0-0.6;for(let r=1;r<=L.nr;r++){const p=polar(R0+(r-0.5)*L.bw,ra);const t=el('text',{x:p[0],y:p[1],class:'ringlbl','text-anchor':'middle','dominant-baseline':'middle'},bg);t.textContent=['I','II','III','IV','V'][r-1];(L.upr=L.upr||[]).push({t,x:p[0],y:p[1]});
+  for(let r=0;r<=L.nr;r++)el('circle',{r:L.rb[r],class:'ringc'},bg);
+  const ra=L.secs[0].a0-0.6;for(let r=1;r<=L.nr;r++){const p=polar((L.rb[r-1]+L.rb[r])/2,ra);const t=el('text',{x:p[0],y:p[1],class:'ringlbl','text-anchor':'middle','dominant-baseline':'middle'},bg);t.textContent=['I','II','III','IV','V'][r-1];(L.upr=L.upr||[]).push({t,x:p[0],y:p[1]});
     const tt=el('title',{},t);tt.textContent='Anillo '+r+': '+V.rings[r-1];}
   el('circle',{r:R0-6,fill:'var(--paper2)',stroke:'var(--line)'},bg);
   const ct=el('text',{class:'center-t',y:-4},bg);ct.textContent=V.center;
@@ -585,16 +597,23 @@ function hoverRel(v,id,on){const R=RADIAL[v];if(!R||st.sel)return;const n=BY[id]
 let HIST=null;
 function yearX(y,W){const segs=[[-500,1700,0,0.10],[1700,1850,0.10,0.28],[1850,1950,0.28,0.62],[1950,2030,0.62,1]];
   for(const [a,b,x0,x1] of segs){if(y<=b)return (x0+(Math.max(y,a)-a)/(b-a)*(x1-x0))*W;}return W;}
+// Eje temporal por reglas: la anchura de cada tramo combina una escala por épocas (tercio) y la densidad real de nodos fechados (dos tercios),
+// para que las décadas con muchos nodos tengan sitio; la altura de cada carril es proporcional a sus nodos (con un mínimo).
+function histScale(){const ys=NODES.filter(n=>n.y!=null).map(n=>Math.max(-500,Math.min(2030,n.y))).sort((a,b)=>a-b);const N=ys.length||1;
+  const cdf=y=>{let lo=0,hi=ys.length;while(lo<hi){const m=(lo+hi)>>1;if(ys[m]<y)lo=m+1;else hi=m;}let eq=lo;while(eq<ys.length&&ys[eq]===y)eq++;return (lo+(eq-lo)/2)/N;};
+  return y=>{y=Math.max(-500,Math.min(2030,y));const f=Math.floor(y),fr=y-f;const c=cdf(f)*(1-fr)+cdf(f+1)*fr;return 0.33*yearX(y,1)+0.67*c;};}
 function buildHist(){const main=$('#main');const W=Math.max(900,main.clientWidth||1200),H=Math.max(520,main.clientHeight||760);
   const svg=el('svg',{class:'map',viewBox:'0 0 '+W+' '+H,role:'img','aria-label':'Línea temporal'});const zg=el('g',{class:'zg'},svg);
   const lanes=[['nos','Nosología'],['sem','Semiología'],['eti','Etiopatogenia'],['ter','Terapéutica'],['hist','Hitos e instituciones']];
-  const top=70,bot=20,lh=(H-top-bot)/lanes.length,X0=110;const xs=y=>X0+yearX(y,W-X0-20);
-  lanes.forEach(([v,t],i)=>{el('rect',{x:0,y:top+i*lh,width:W,height:lh,fill:i%2?'var(--paper2)':'var(--paper)'},zg);const tx=el('text',{x:8,y:top+i*lh+16,class:'ringlbl',style:'font-size:11px'},zg);tx.textContent=t;});
-  [-400,0,1500,1700,1800,1850,1875,1900,1925,1950,1960,1970,1980,1990,2000,2010,2020].reduce((lx,y)=>{const x=xs(y);if(x-lx<26)return lx;el('line',{x1:x,y1:top-8,x2:x,y2:H-bot,class:'axis'},zg);const t=el('text',{x,y:top-14,'text-anchor':'middle',class:'ringlbl',style:'font-size:10px'},zg);t.textContent=y<0?(-y)+' a.C.':y;return x;},-1e9);
+  const top=70,bot=20,X0=110;const hs=histScale();const xs=y=>X0+hs(y)*(W-X0-80);
+  const lc=lanes.map(([v])=>NODES.filter(n=>n.y!=null&&n.vw===v).length);const lw=lc.map(c=>Math.max(0.1,Math.pow(c,0.75)));const lwt=lw.reduce((a,b)=>a+b,0);
+  const ly=[top];lw.forEach(w=>ly.push(ly[ly.length-1]+(H-top-bot)*w/lwt));
+  lanes.forEach(([v,t],i)=>{el('rect',{x:0,y:ly[i],width:W,height:ly[i+1]-ly[i],fill:i%2?'var(--paper2)':'var(--paper)'},zg);const tx=el('text',{x:8,y:ly[i]+16,class:'ringlbl',style:'font-size:11px'},zg);tx.textContent=t;});
+  [-400,0,1500,1700,1800,1850,1875,1900,1925,1950,1960,1970,1980,1990,1995,2000,2005,2010,2015,2020,2025].reduce((lx,y)=>{const x=xs(y);if(x-lx<38)return lx;el('line',{x1:x,y1:top-8,x2:x,y2:H-bot,class:'axis'},zg);const t=el('text',{x,y:top-14,'text-anchor':'middle',class:'ringlbl',style:'font-size:10px'},zg);t.textContent=y<0?(-y)+' a.C.':y;return x;},-1e9);
   const items={};const ng=el('g',{class:'nodes'},zg);const RH=12;
-  lanes.forEach(([v],i)=>{const list=NODES.filter(n=>n.y!=null&&n.vw===v).sort((a,b)=>a.y-b.y||a.n.localeCompare(b.n,'es'));const nrows=Math.max(1,Math.floor((lh-26)/RH));const rows=new Array(nrows).fill(-1e9);const last=new Array(nrows).fill(null);
+  lanes.forEach(([v],i)=>{const list=NODES.filter(n=>n.y!=null&&n.vw===v).sort((a,b)=>a.y-b.y||a.n.localeCompare(b.n,'es'));const lh=ly[i+1]-ly[i];const nrows=Math.max(1,Math.floor((lh-26)/RH));const rows=new Array(nrows).fill(-1e9);const last=new Array(nrows).fill(null);
     list.forEach(n=>{const x=xs(n.y);let r=rows.findIndex(px=>x-px>=7);if(r<0){r=rows.indexOf(Math.min(...rows));}
-      const y=top+i*lh+24+r*RH;if(last[r])last[r].p.sp=x-last[r].p.x;rows[r]=x;
+      const y=ly[i]+24+r*RH;if(last[r])last[r].p.sp=x-last[r].p.x;rows[r]=x;
       const g=el('g',{class:'nd cs-'+n.cs,transform:'translate('+x.toFixed(1)+','+y+')','data-id':n.id},ng);const col=colOf(n);
       el('circle',{r:6,class:'halo'},g);el('path',{d:shapePath((CFG.KINDS[n.k]||{}).sh,3.2),class:'sh',fill:col,stroke:col},g);
       const l=el('text',{class:'lbl',x:5,'dominant-baseline':'middle'},g);const it={g,lbl:l,p:{x,y,sp:999},n,tl:true};items[n.id]=it;last[r]=it;});});
