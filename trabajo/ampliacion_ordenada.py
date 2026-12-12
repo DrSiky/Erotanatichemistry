@@ -337,6 +337,59 @@ for n in BY.values():
     n['rel'] = [r for r in dict.fromkeys(n.get('rel', [])) if r in BY and r != n['id']]
 STAT['refs_sin_resolver'] = sum(MISS.values())
 print(dict(STAT), MISS.most_common(20), file=sys.stderr)
+
+# ---------------------------------------------------------------- ficha del propio atlas: edición e índice del libro a las fichas
+def ficha_atlas():
+    m = BY['mapa_integr']
+    npag = int(re.search(r'Pages:\s+(\d+)', subprocess.run(['pdfinfo', PDF], capture_output=True, text=True).stdout).group(1))
+    caps = D['chapters']
+    ncap = sum(1 for c in caps if c['num'].isdigit())
+    nP = sum(1 for k in REFS if k[0] == 'P'); nN = sum(1 for r in D['refs'] if r[0][0] == 'N'); nL = sum(1 for k in REFS if k[0] == 'L')
+    an, bib = D['annex'], D['bib']
+    m['n'] = f'{ATLAS} (Segovia Vera, {VER})'
+    m['desc'] = (f'Atlas visual de {npag:,} páginas de F. J. Segovia Vera (edición {VER}, fechada el {FECHA}) sobre nosología, fenomenología, curso, '
+        f'biología y tratamiento en el espectro afectivo. Se ordena en dieciséis capítulos y un apéndice (pp. {caps[0]["a"]}–{caps[-1]["z"]}), cada capítulo con una portada '
+        '(pregunta clínica, mapa de láminas y tres ideas) y una síntesis en tres columnas (establecido, propuesta, abierto) en la que cada afirmación lleva su nivel de evidencia E1–E7 '
+        '(glosario en la p. 4) y su fuente. Capítulos: ' + '; '.join(f'{c["num"]} {c["title"][0].lower() + c["title"][1:]}' for c in caps if c['num'].isdigit()) +
+        f'; apéndice de lecturas, glosario y método. Cierra con el método, las fuentes normativas y el catálogo de dosieres (pp. {caps[-1]["z"] + 1}–{an[0] - 1}), un anexo de fichas técnicas '
+        f'de trece monoterapias bipolares del Atlas Glífico (pp. {an[0]}–{an[1]}) y la bibliografía verificada (pp. {bib[0]}–{bib[1]}): {nP:,} publicaciones con DOI y enlace a PubMed, '
+        f'{nN} fuentes normativas y {nL} libros. Las láminas de curso son cartas vitales semanales: una barra por semana (elevación hacia arriba, depresión hacia abajo, con los umbrales '
+        'de episodio), carriles alineados de episodios, tratamiento, exposición o funcionamiento, y recuadros con las cifras de las fuentes. En el atlas nosológico, el resto de las láminas '
+        'está repartido por temas: cada concepto reúne en su ficha las láminas que lo tratan, con un botón que abre su página (apartado «Del libro a las fichas»). '
+        'Van incrustados cuatro documentos, que se eligen desde los botones de la ficha: el Breviario del espectro afectivo en su versión ilustrada y en su versión de texto, '
+        f'síntesis clínica del atlas; el atlas integral ({VER}), y el volumen de las 37 cartas vitales de curso reunidas.').replace(',', '.', 0)
+    m['desc'] = re.sub(r'(\d),(\d{3})', r'\1.\2', m['desc'])
+    f = m['feats']
+    f[4] = (f'Índice (p. 2): guía de lectura p. 3; glosario p. 4; capítulos 1–{ncap} en pp. {caps[0]["a"]}–{caps[-2]["z"]}; apéndice pp. {caps[-1]["a"]}–{caps[-1]["z"]}; '
+            f'método, fuentes normativas y catálogo pp. {caps[-1]["z"] + 1}–{an[0] - 1}; anexo de fichas técnicas pp. {an[0]}–{an[1]}; bibliografía verificada pp. {bib[0]}–{bib[1]}')
+    c14 = next(c for c in caps if c['num'] == '14')
+    f[6] = (f'Capítulo 14 (pp. {c14["a"]}–{c14["z"]}): monografías por fármaco (litio, asenapina, antipsicóticos, eutimizantes, antidepresivos, coadyuvantes y combinaciones) que separan, '
+            'con fechas, la evidencia, las autorizaciones y guías, y el discurso de los manuales; en el atlas nosológico, cada monografía es un apartado de la ficha de su fármaco')
+    f[7] = re.sub(r'\(pp\. \d+–\d+\)', '(pp. 239–244)', f[7])
+    m['note'] = (f'Modelo propio de F. J. Segovia Vera: su valor es heurístico y docente, y la geometría es conceptual y sin calibración individual (así lo declara el propio documento). '
+        f'Esta edición incrusta la {VER} ({npag:,} páginas, {FECHA}), que sustituye a todas las versiones incrustadas antes. Respecto a la v4.23, amplía el libro con la evidencia de artículos '
+        'y guías originales sobre nosología, manía, depresión bipolar frente a unipolar, curso y polaridad, pronóstico y cognición, genética y neuroprogresión, y tratamientos, y rediseña '
+        'las figuras según el tipo de dato. Lo que el documento afirma sobre criterios, fármacos y fuentes debe contrastarse con sus páginas de método y bibliografía '
+        f'(pp. {caps[-1]["z"] + 1}–{an[0] - 1} y {bib[0]}–{bib[1]}) y con las fichas técnicas vigentes.').replace(f'{npag:,}', f'{npag:,}'.replace(',', '.'))
+    m['refs'][0] = f'Segovia Vera FJ (2026). Atlas clínico-geométrico del espectro afectivo: nosología, fenomenología, curso, incertidumbre. Edición {VER}, {FECHA} (documento propio, {npag:,} páginas; incrustado en esta edición)'.replace(f'{npag:,}', f'{npag:,}'.replace(',', '.'))
+    m['refs'][1] = f'Segovia Vera FJ (2026). Cartas vitales de curso. Atlas clínico-geométrico del espectro afectivo {VER}, {FECHA} (documento propio; incrustado en esta edición)'
+    m['refs'][2] = 'Segovia Vera FJ (2026). Breviario del espectro afectivo, ediciones ilustrada y de texto (documento propio; incrustado en esta edición)'
+    rec = ' · '.join(['p. 3, guía de lectura con veinte preguntas y sus páginas', 'p. 4, glosario'] +
+                     [f'pp. {c["a"]}–{c["z"]}, ' + (f'cap. {c["num"]} ({c["title"][0].lower() + c["title"][1:]})' if c['num'].isdigit() else 'apéndice (lecturas, glosario y método)') for c in caps] +
+                     [f'pp. {caps[-1]["z"] + 1}–{an[0] - 1}, método, fuentes normativas y catálogo de dosieres', f'pp. {an[0]}–{an[1]}, anexo de fichas técnicas', f'pp. {bib[0]}–{bib[1]}, bibliografía verificada'])
+    m['sec'][0] = {'t': 'Recorrido editorial del documento', 'x': f'Según el índice del documento ({VER}, p. 2): {rec}.'}
+    links = []
+    for c in caps:
+        got = []
+        for cat in sorted(CAT, key=lambda x: min(x['pages']) if x['pages'] else 9999):
+            if any(c['a'] <= p <= c['z'] for p in cat['pages']) and cat['id'] not in got: got.append(cat['id'])
+        if got:
+            lab = f'cap. {c["num"]} · {c["title"]}' if c['num'].isdigit() else 'Apéndice'
+            links.append({'ids': got, 't': f'{lab} (pp. {c["a"]}–{c["z"]})'})
+    m['sec'] = [x for x in m['sec'] if x['t'] != 'Del libro a las fichas'] + [{'t': 'Del libro a las fichas', 'x': (
+        'Cada capítulo del atlas, con los temas y conceptos del atlas nosológico que reúnen sus láminas. Un mismo concepto puede recoger láminas de varios capítulos. '
+        'Las cartas vitales de curso y las láminas de método propio del autor no se reparten: se consultan en el PDF.'), 'links': links}]
+ficha_atlas()
 ALL = NODES + OUT
 if WRITE:
     with open(SRC, 'w', encoding='utf8') as f:
