@@ -7,7 +7,7 @@ conceptos nuevos se colocan en la vista, el sector y el anillo que les correspon
 monografías farmacológicas van como apartados de los nodos de cada fármaco.
 
 Uso: python3 trabajo/ampliacion_ordenada.py <breviario_datos.json> <ATLAS.pdf> <versión> <fecha> [--write]
-     p. ej. ... breviario_datos_v5_13.json ATLAS_v5_13.pdf v5.13 "12 de diciembre de 2026" --write
+     p. ej. ... breviario_datos_v5_14.json ATLAS_v5_13.pdf v5.14 "12 de diciembre de 2026" --write
 La entrada son los datos del libro (capítulos, láminas, síntesis y bibliografía) y el PDF (para leer
 la tesis y los recuadros de cada lámina). Es idempotente: antes de aplicar, retira lo que añadió.
 """

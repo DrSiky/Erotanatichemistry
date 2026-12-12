@@ -1,5 +1,5 @@
 """Catálogo de la ampliación ordenada: cada tema o concepto del atlas nosológico recibe las láminas
-del Atlas clínico-geométrico del espectro afectivo que lo tratan (por número de página de la v5.13).
+del Atlas clínico-geométrico del espectro afectivo que lo tratan (por número de página de la v5.13 y v5.14, idéntica).
 
 E(id, páginas, rel=[...])           -> nodo que ya existe: recibe las láminas como apartados.
 N(id, páginas, n, ab, k, vw, sp, ring, trad, desc, rel=[...], grp=, tags=)  -> concepto nuevo.
