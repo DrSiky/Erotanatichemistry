@@ -396,3 +396,104 @@ if WRITE:
         for n in ALL: f.write(json.dumps(n, ensure_ascii=False) + '\n')
 else:
     json.dump([BY[c['id']] for c in CAT], open('/tmp/claude-0/w/ampliacion_preview.json', 'w'), ensure_ascii=False, indent=1)
+
+# ---------------------------------------------------------------- galería: síntesis de capítulo (serie ag_sintesis)
+DRAW = r'''
+const LV = {1:'E1 guía',2:'E2 metaanálisis o RS',3:'E3 ensayo',4:'E4 cohorte o transversal',5:'E5 serie o abierto',6:'E6 experto o consenso',7:'E7 preclínico'};
+module.exports = {
+  key: KEY,
+  meta: { title: TITLE, kind: 'mat', cap: CAP, refs: REFS, nodes: NODES, serie: { id: 'ag_sintesis', t: 'Síntesis de los capítulos del atlas geométrico', i: SI } },
+  draw(Fig) {
+    const W = 2300, X = 50, IW = W - 2 * X;
+    const F = new Fig({ key: KEY, title: TITLE, w: W, desc: 'Pregunta del capítulo, tres ideas enlazadas a sus fichas, tabla de síntesis con nivel de evidencia E1–E7, criterio de prevalencia e índice de temas y conceptos.' });
+    let y = F.band(100, 'Pregunta del capítulo', { n: 1 }) + 24;
+    const q = F.box('q', { x: X, y, w: IW, type: 'q', fs: 21, node: 'mapa_integr', title: DATA.q, text: DATA.qnote });
+    y = q.y + q.h + 34;
+    y = F.band(y, 'Tres ideas', { n: 2 }) + 24;
+    const IWd = (IW - 2 * 30) / 3; const ib = DATA.ideas.map((d, i) => F.box('i' + i, { x: X + i * (IWd + 30), y, w: IWd, type: 'dx', fs: 18, node: d.node, title: d.t, text: d.x }));
+    const ih = Math.max(...ib.map(b => b.h)); ib.forEach(b => b.h = ih); F._grow(y + ih);
+    y += ih + 34;
+    y = F.band(y, 'Síntesis: lo establecido, lo propuesto y lo abierto', { n: 3 }) + 20;
+    const rows = [];
+    DATA.syn.forEach(([col, items]) => items.forEach(([l, t], i) => rows.push([{ t: i ? '' : ({Establecido:'Establecido', Propuesta:'Propuesto', Abierto:'Abierto'}[col] || col), bold: true }, LV[l] || ('E' + l), t])));
+    const t = F.table({ x: X, y, fs: 17, cols: [{ w: 230, label: 'Bloque' }, { w: 300, label: 'Nivel de evidencia' }, { w: IW - 530, label: 'Afirmación y fuente' }], rows });
+    y = t.y + 30;
+    if (DATA.note[1]) { const nb = F.box('prev', { x: X, y, w: IW, type: 'act', fs: 18, align: 'left', title: DATA.note[0] || 'Qué prevalece', text: DATA.note[1] }); y = nb.y + nb.h + 34; }
+    y = F.band(y, 'Temas y conceptos del capítulo (pp. ' + DATA.pp + ')', { n: 4 }) + 20;
+    const half = Math.ceil(DATA.lams.length / 2), cw = (IW - 30) / 2;
+    const mk = L => L.map(([p, tt, id]) => [p, { t: tt, node: id }]);
+    const t1 = F.table({ x: X, y, fs: 16, cols: [{ w: 210, label: 'Páginas' }, { w: cw - 210, label: 'Tema o concepto (enlace a su ficha)' }], rows: mk(DATA.lams.slice(0, half)) });
+    const t2 = DATA.lams.length > 1 ? F.table({ x: X + cw + 30, y, fs: 16, cols: [{ w: 210, label: 'Páginas' }, { w: cw - 210, label: 'Tema o concepto (enlace a su ficha)' }], rows: mk(DATA.lams.slice(half)) }) : t1;
+    y = Math.max(t1.y, t2.y) + 30;
+    if (DATA.rel.length) {
+      y = F.band(y, 'Otras fichas del atlas nosológico relacionadas', { n: 5 }) + 20;
+      const rh = Math.ceil(DATA.rel.length / 2), mr = L => L.map(([v, tt, id]) => [v, { t: tt, node: id }]);
+      const r1 = F.table({ x: X, y, fs: 16, cols: [{ w: 200, label: 'Vista' }, { w: cw - 200, label: 'Ficha (enlace)' }], rows: mr(DATA.rel.slice(0, rh)) });
+      const r2 = DATA.rel.length > 1 ? F.table({ x: X + cw + 30, y, fs: 16, cols: [{ w: 200, label: 'Vista' }, { w: cw - 200, label: 'Ficha (enlace)' }], rows: mr(DATA.rel.slice(rh)) }) : r1;
+      y = Math.max(r1.y, r2.y) + 30;
+    }
+    F.box('lim', { x: X, y, w: IW, type: 'lim', fs: 17, align: 'left', title: 'Límites', text: LIM });
+    F.footer(FOOT);
+    return F;
+  }
+};
+'''
+def galeria():
+    VWN = {'nos': 'Nosología', 'sem': 'Semiología', 'eti': 'Etiopatogenia', 'ter': 'Terapéutica', 'hist': 'Historia'}
+    AB = {n['id']: n for n in ALL}
+    ATL = f'Segovia Vera FJ (2026). Atlas clínico-geométrico del espectro afectivo: nosología, fenomenología, curso, incertidumbre. Edición {VER}, {FECHA} (documento propio; incrustado en la ficha del atlas)'
+    keys = []
+    # cartas de curso farmacológico (cap. 15): cada carta va a la ficha de su fármaco en Terapéutica
+    DRUG = [('Quetiapina', 'quetiapina'), ('Litio e interacción', 'intox_litio'), ('Valproato', 'vpa_bip'), ('Litio', 'lm_bip'), ('Aripiprazol', 'aripiprazol'),
+            ('Olanzapina', 'olanzapina'), ('Cariprazina', 'cariprazina'), ('Risperidona', 'risperidona'), ('Carbamazepina', 'carbamaz'), ('Lurasidona', 'lurasidona'),
+            ('Lumateperona', 'lumateperona')]
+    TIT = {e['p']: e['title'] for c in D['chapters'] for e in c['entries']}
+    def conc(p):
+        if p in PAGE2C: return PAGE2C[p]
+        m = re.match(r'Curso \d+\w? · (.*)', re.sub(r'\s+', ' ', TIT.get(p, '')))
+        return next((i for w, i in DRUG if m and m.group(1).startswith(w)), None)
+    for SI, c in enumerate([c for c in D['chapters'] if c['num'].isdigit()]):
+        num = c['num']; key = 'mat_ag_sintesis_' + ('cap%02d' % int(num) if num.isdigit() else 'apendice')
+        title = (f'Atlas geométrico, capítulo {num}: {c["title"]}. Pregunta, ideas y síntesis con nivel de evidencia' if num.isdigit()
+                 else f'Atlas geométrico, apéndice: {c["title"]}. Pregunta, ideas y síntesis con nivel de evidencia')
+        ks = []
+        ideas = []
+        for t, x, p in c['ideas']:
+            m = re.search(r'\d+', p); pid = conc(int(m.group())) if m else None
+            ideas.append({'t': prose(t, ks), 'x': prose(x, ks) + f' ({p} del atlas)', 'node': pid if pid in AB else 'mapa_integr'})
+        syn = [[col, [[l, prose(t, ks)] for l, t in items]] for col, items in c['synth']]
+        note = c.get('note') or ['', '']
+        notex = ' '.join(note[1]) if isinstance(note[1], list) else note[1]
+        note = [prose(note[0] or '', ks), prose(notex or '', ks)]
+        lams, order = {}, []
+        for e in c['entries']:
+            cid = conc(e['p'])
+            if cid and cid in AB:
+                if cid not in lams: lams[cid] = []; order.append(cid)
+                lams[cid].append(e['p'])
+        def pr(L): return f'pp. {L[0]}–{L[-1]}' if len(L) > 1 and L[-1] - L[0] == len(L) - 1 else ('p. ' + str(L[0]) if len(L) == 1 else 'pp. ' + ', '.join(map(str, L[:4])) + ('…' if len(L) > 4 else ''))
+        LAMS = [[pr(lams[i]), AB[i]['n'], i] for i in order]
+        cnt = collections.Counter()
+        for i in order:
+            for r in AB[i].get('rel', []):
+                if r in AB and r not in lams and r != 'mapa_integr': cnt[r] += 1
+        rel = [[VWN.get(AB[r]['vw'], AB[r]['vw']), AB[r]['n'], r] for r, _ in sorted(cnt.items(), key=lambda x: (-x[1], AB[x[0]]['n']))[:10]]
+        refs = [ATL] + [f for f in (fmt(k) for k in ks) if f and re.search(r'\(\d{4}', f)][:45]
+        nodes = (['mapa_integr'] + sorted(order, key=lambda i: -len(lams[i])))[:8]
+        cap = (f'Síntesis del capítulo {num} del atlas clínico-geométrico (pp. {c["a"]}–{c["z"]}), ' if num.isdigit() else f'Síntesis del apéndice del atlas clínico-geométrico (pp. {c["a"]}–{c["z"]}), ') + \
+              ('con su pregunta clínica y tres ideas, cada una enlazada a la ficha del tema o concepto que reúne su lámina. En medio, la síntesis en tres bloques (lo establecido, lo propuesto y lo abierto): '
+               'cada afirmación conserva su nivel de evidencia (E1 guía, E2 metaanálisis o revisión sistemática, E3 ensayo, E4 cohorte, estudio transversal o análisis post hoc, E5 serie o estudio abierto, '
+               'E6 opinión de experto o consenso, E7 preclínico) y su fuente con autor y año, desarrollada en las referencias. Debajo, lo que prevalece cuando las fuentes discrepan y el índice de temas y conceptos '
+               'del atlas nosológico que recogen las láminas del capítulo. El nivel de evidencia describe el tipo de fuente, no la importancia clínica de la afirmación.')
+        lim = (f'Síntesis editorial del atlas, edición {VER}, fechada a {FECHA}. Las cifras proceden de los resúmenes y textos citados; no sustituyen a la lectura de las fuentes '
+               'ni a la ficha técnica vigente, y no son recomendaciones individuales.')
+        foot = f'Fuente: Segovia Vera FJ, Atlas clínico-geométrico del espectro afectivo, {VER} (2026), pp. {c["a"]}–{c["z"]}. Fuentes completas en las referencias. Esquema docente.'
+        DATA = {'q': prose(c['q'], ks), 'qnote': prose(c['qnote'], ks), 'ideas': ideas, 'syn': syn, 'note': note, 'lams': LAMS, 'rel': rel, 'pp': f"{c['a']}–{c['z']}"}
+        J = lambda o: json.dumps(o, ensure_ascii=False)
+        mod = (f'// Síntesis del capítulo {num} del atlas geométrico (generado por trabajo/ampliacion_ordenada.py; se edita allí).\n'
+               f'const KEY = {J(key)}, TITLE = {J(title)}, CAP = {J(cap)}, SI = {SI};\nconst REFS = {J(refs)};\nconst NODES = {J(nodes)};\n'
+               f'const LIM = {J(lim)}, FOOT = {J(foot)};\nconst DATA = {J(DATA)};' + DRAW)
+        open(os.path.join(os.path.dirname(SRC), '..', 'figsrc', key + '.js'), 'w', encoding='utf8').write(mod)
+        keys.append(key)
+    print('galería:', ' '.join(keys))
+if WRITE: galeria()
