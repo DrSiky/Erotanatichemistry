@@ -30,6 +30,12 @@ El build se detiene si hay ids duplicados, relaciones rotas, figuras sin fichero
 - Sin posología individualizada: solo límites literales de ficha técnica, citando la ficha.
 - Redacción neutra en género y no patologizante en orientación sexual e identidad de género.
 
+## Reparto espacial
+
+Los mapas radiales se calculan por reglas (función `layout()` del visor, entre `/*LAYOUT>*/` y `/*<LAYOUT*/`): cada anillo recibe un área proporcional a sus nodos, cada sector un ángulo según la densidad de sus celdas (con un mínimo legible) y, dentro de cada celda, cada nodo tiene su propio ángulo y una fila radial. `node tools/densidad.js` informa de la separación mínima entre nodos por vista; `build.js` se detiene si baja de 9 unidades. Para agrupar nodos afines dentro de una celda se puede usar el campo opcional `grp`.
+
+La línea temporal (Historia) reparte el eje por épocas y por la densidad real de nodos fechados. Solo llevan año (`y`) los nodos que corresponden a un hito, una obra o una entidad con fecha de origen; los temas de síntesis no se fechan.
+
 ## Limitación conocida
 
 Los módulos con los que se dibujaron las figuras se perdieron: las figuras se conservan como SVG final. Se pueden retocar editando el SVG; una figura nueva exige dibujarla de nuevo.

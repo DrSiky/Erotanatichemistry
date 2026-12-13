@@ -26,6 +26,8 @@ const rot=fs.existsSync(path.join(dd,'_rotulos.json'))?JSON.parse(fs.readFileSyn
 if(fs.existsSync(dd))for(const f of fs.readdirSync(dd).sort())if(/\.pdf$/i.test(f)){const k=f.replace(/\.pdf$/i,'').replace(/~.*$/,'');if(!ids.has(k))errs.push('documento sin nodo: '+f);const b=fs.readFileSync(path.join(dd,f)).toString('base64');
   if(/~/.test(f)||rot[f]){if(typeof docs[k]==='string')docs[k]=[['',docs[k]]];(docs[k]=docs[k]||[]).push([rot[f]||'',b]);}else if(docs[k])docs[k].unshift(['',b]);else docs[k]=b;}
 if(errs.length){console.error(errs.join('\n'));process.exit(1);}
+// --- reparto espacial de los mapas radiales (separación mínima entre nodos; ver tools/densidad.js)
+try{require('child_process').execFileSync(process.execPath,[path.join(__dirname,'tools','densidad.js')],{stdio:'pipe'});}catch(e){console.error('Reparto espacial insuficiente:\n'+String(e.stdout||e.message));process.exit(1);}
 // --- composición
 const html=rd('template.html')
  .replace('<!--@@CONFIG@@-->',()=>'<script>'+rd('config.js').replace(/\n$/,'')+'\n</script>')
