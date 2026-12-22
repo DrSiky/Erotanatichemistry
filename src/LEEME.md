@@ -30,6 +30,10 @@ El build se detiene si hay ids duplicados, relaciones rotas, figuras sin fichero
 - Sin posología individualizada: solo límites literales de ficha técnica, citando la ficha.
 - Redacción neutra en género y no patologizante en orientación sexual e identidad de género.
 
+## Color de los sectores
+
+Cada sector de `config.js` lleva dos colores: `c` (tema claro, e-ink e impresión) y `d` (tema oscuro, mismo matiz y más claro). El visor los publica como variables CSS `--s-<vista>-<sector>`. El color `d` debe alcanzar 4,5:1 sobre los tres fondos del tema oscuro; `tools/test.js` lo comprueba.
+
 ## Reparto espacial
 
 Los mapas radiales se calculan por reglas (función `layout()` del visor, entre `/*LAYOUT>*/` y `/*<LAYOUT*/`): cada anillo recibe un área proporcional a sus nodos, cada sector un ángulo según la densidad de sus celdas (con un mínimo legible) y, dentro de cada celda, cada nodo tiene su propio ángulo y una fila radial. `node tools/densidad.js` informa de la separación mínima entre nodos por vista; `build.js` se detiene si baja de 9 unidades. Para agrupar nodos afines dentro de una celda se puede usar el campo opcional `grp`.
