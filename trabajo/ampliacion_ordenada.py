@@ -7,15 +7,18 @@ conceptos nuevos se colocan en la vista, el sector y el anillo que les correspon
 monografías farmacológicas van como apartados de los nodos de cada fármaco.
 
 Uso: python3 trabajo/ampliacion_ordenada.py <breviario_datos.json> <ATLAS.pdf> <versión> <fecha> [--write]
-     p. ej. ... breviario_datos_v5_14.json ATLAS_v5_13.pdf v5.14 "12 de diciembre de 2026" --write
+     p. ej. ... breviario_datos_v5_19.json ATLAS_v5_19.pdf v5.19 "22 de diciembre de 2026" --write
+     Con la variable AG_SALIDA los nodos se escriben en ese archivo y no en src/data/nodes.jsonl; después,
+     trabajo/fusionar_version.py lleva a los nodos vigentes solo lo que cambia entre dos ediciones.
 La entrada son los datos del libro (capítulos, láminas, síntesis y bibliografía) y el PDF (para leer
 la tesis y los recuadros de cada lámina). Es idempotente: antes de aplicar, retira lo que añadió.
 """
 import json, re, sys, subprocess, collections, os
 sys.path.insert(0, os.path.dirname(__file__))
-from catalogo_ampliacion import CAT
+from catalogo_ampliacion import CAT, APARTES, RUBRO, RECUADROS
 
 SRC = os.path.join(os.path.dirname(__file__), '..', 'src', 'data', 'nodes.jsonl')
+SALIDA = os.environ.get('AG_SALIDA') or SRC
 BD, PDF, VER, FECHA = sys.argv[1:5]
 WRITE = '--write' in sys.argv
 D = json.load(open(BD, encoding='utf8'))
@@ -32,11 +35,8 @@ NEWIDS = {c['id'] for c in CAT if c['new']}
 BY = {n['id']: n for n in NODES}
 
 # ---------------------------------------------------------------- texto de las láminas
-_cache = {}
-def ptext(p):
-    if p not in _cache:
-        _cache[p] = subprocess.run(['pdftotext', '-f', str(p), '-l', str(p), PDF, '-'], capture_output=True, text=True).stdout
-    return _cache[p]
+_cache = [''] + subprocess.run(['pdftotext', PDF, '-'], capture_output=True, text=True).stdout.split('\f')
+def ptext(p): return _cache[p]
 def blocks(L):
     B, cur = [], []
     for l in L:
@@ -104,13 +104,13 @@ NMETHOD = {
 for k, v in NMETHOD.items(): REFS.setdefault(k, v)
 KEYMAP = {'P262': 'P07', 'P549': 'P15', 'P676': 'P16', 'P892': 'P13', 'P602': 'P563', 'P619': 'P564', 'P620': 'P243'}
 PART = {'de', 'del', 'la', 'van', 'von', 'der', 'den', 'di', 'da', 'dos', 'das', 'le', 'du', 'y', 'ten', 'st'}
-GROUPW = re.compile(r'[()]|Group|Committee|Consortium|Collaborat|Network|Task Force|Society|Working|Investigators|Association|Organi[sz]ation|Institute|Agency|Agencia|Administration|Foundation')
+GROUPW = re.compile(r'[()]|[Gg]roup|Committee|Consortium|Collaborat|Network|Task Force|Society|Working|Investigators|Association|Organi[sz]ation|Institute|Agency|Agencia|Administration|Foundation')
 def authors(a):
     a = a.strip().rstrip('.')
     etal = a.endswith('et al')
     a = re.sub(r',? et al$', '', a)
     out = []
-    for nm in [x.strip() for x in a.split(',') if x.strip()]:
+    for nm in [x.strip() for x in re.split('[,;]', a) if x.strip()]:
         parts = nm.split()
         if len(parts) == 2 and re.fullmatch(r'[A-Z]{1,3}(-[A-Z])?', parts[1]): out.append(nm); continue
         if len(parts) < 2 or GROUPW.search(nm): out.append(nm); continue
@@ -121,6 +121,7 @@ def authors(a):
         out.append(f'{sur} {ini}'.strip())
     return ', '.join(out) + (' et al.' if etal else '')
 def year_of(r):
+    if r[0] == 'N79': return 2026      # fichas de 2019 a 2025, consultadas en 2026
     m = re.search(r'\b(1[89]\d\d|20\d\d)\b', r[3])
     return int(m.group(1)) if m else None
 def fmt(key):
@@ -146,7 +147,8 @@ def cite(key):
     r = REFS.get(key)
     if not r: return None
     y = year_of(r)
-    au = r[2].strip().rstrip('.')
+    au = re.sub(r'\s*\(eds?\.?\)', '', r[2].strip().rstrip('.')).strip()
+    if key[0] == 'P' and '; ' in au: au = au.split('; ')[0] + ', et al'      # grupo de estudio tras los autores
     if key[0] == 'N':
         lab = next((ab for pat, ab in ORGS if pat in au), None)
         if not lab:
@@ -227,9 +229,11 @@ def lamina(p):
     for b in P['boxes'][:5]:
         t = prose(b['t'], keys)
         if t[:50] in lead or len(t) < 60 or any(t[:50] in x for x in li): continue
+        b['h'] = next((v for (q, ini), v in RUBRO.items() if q == p and b['t'].startswith(ini)), b['h'])
         h = prose(re.sub(r'^(?:[FEIHG](?:/[FEIHG])* · )+', '', b['h'])).strip(' ·:.') if b['h'] else ''
         li.append((h + ': ' if h else '') + t)
         if len(li) == 4: break
+    if p in RECUADROS: li = [h + ': ' + prose(t, keys) for h, t in RECUADROS[p]]
     for k in e.get('keys', []):
         for kk in expand(k):
             if kk not in keys and REFS.get(kk): keys.append(kk)
@@ -286,7 +290,7 @@ for cat in CAT:
             if t and t != cat['id'] and t not in rels: rels.append(t)
     cnt = collections.Counter()
     for k in keys:
-        for o in PMIDX.get(pm(k) or '-', ()):
+        for o in sorted(PMIDX.get(pm(k) or '-', ())):
             if o != cat['id']: cnt[o] += 1
     for o, _ in cnt.most_common(5):
         if o not in rels: rels.append(o)
@@ -332,6 +336,20 @@ for t, srcs in BACK.items():
     if t in BY:
         for s in srcs:
             if s in NEWIDS and s not in BY[t]['rel'] and s != t: BY[t]['rel'].append(s)
+# apartados sueltos: la parte de una lámina común que corresponde a cada ficha
+for ap in APARTES:
+    n = BY[ap['id']]; ks = []
+    x = prose(ap['x'], ks)
+    pl = f'Un apartado tomado de una lámina del {ATLAS} ({VER}, {FECHA}; p. {ap["p"]}), con un botón que abre esa página del PDF incrustado.'
+    n['sec'] = n.get('sec', []) + [{'t': SEC0, 'x': pl}, {'t': ap['t'], 'x': x, 'pdf': ap['p']}]
+    n['pdf'] = {'doc': 'mapa_integr', 'm': 'Atlas integral', 'p': ap['p']}
+    have = set(re.findall(r'PMID (\d+)', ' '.join(n['refs'])))
+    for k in ks:
+        if pm(k) and pm(k) in have: continue
+        if fmt(k) and fmt(k) not in n['refs']: n['refs'].append(fmt(k))
+    if PAGE2C[ap['p']] not in n['rel']: n['rel'].append(PAGE2C[ap['p']])
+    if n['id'] not in BY[PAGE2C[ap['p']]]['rel']: BY[PAGE2C[ap['p']]]['rel'].append(n['id'])
+    STAT['apartes'] += 1
 # limpiar enlaces a ids inexistentes
 for n in BY.values():
     n['rel'] = [r for r in dict.fromkeys(n.get('rel', [])) if r in BY and r != n['id']]
@@ -346,6 +364,7 @@ def ficha_atlas():
     ncap = sum(1 for c in caps if c['num'].isdigit())
     nP = sum(1 for k in REFS if k[0] == 'P'); nN = sum(1 for r in D['refs'] if r[0][0] == 'N'); nL = sum(1 for k in REFS if k[0] == 'L')
     an, bib = D['annex'], D['bib']
+    idx = (bib[1] + 1, npag - 1) if npag - 1 > bib[1] else None      # índices, entre la bibliografía y la contraportada
     m['n'] = f'{ATLAS} (Segovia Vera, {VER})'
     m['desc'] = (f'Atlas visual de {npag:,} páginas de F. J. Segovia Vera (edición {VER}, fechada el {FECHA}) sobre nosología, fenomenología, curso, '
         f'biología y tratamiento en el espectro afectivo. Se ordena en dieciséis capítulos y un apéndice (pp. {caps[0]["a"]}–{caps[-1]["z"]}), cada capítulo con una portada '
@@ -353,7 +372,7 @@ def ficha_atlas():
         '(glosario en la p. 4) y su fuente. Capítulos: ' + '; '.join(f'{c["num"]} {c["title"][0].lower() + c["title"][1:]}' for c in caps if c['num'].isdigit()) +
         f'; apéndice de lecturas, glosario y método. Cierra con el método, las fuentes normativas y el catálogo de dosieres (pp. {caps[-1]["z"] + 1}–{an[0] - 1}), un anexo de fichas técnicas '
         f'de trece monoterapias bipolares del Atlas Glífico (pp. {an[0]}–{an[1]}) y la bibliografía verificada (pp. {bib[0]}–{bib[1]}): {nP:,} publicaciones con DOI y enlace a PubMed, '
-        f'{nN} fuentes normativas y {nL} libros. Las láminas de curso son cartas vitales semanales: una barra por semana (elevación hacia arriba, depresión hacia abajo, con los umbrales '
+        f'{nN} fuentes normativas y {nL} libros. ' + (f'Los índices finales (pp. {idx[0]}–{idx[1]}) reúnen veinte rutas de lectura, el índice ordinal de láminas y los de materias, fármacos, estudios y autores. ' if idx else '') + 'Las láminas de curso son cartas vitales semanales: una barra por semana (elevación hacia arriba, depresión hacia abajo, con los umbrales '
         'de episodio), carriles alineados de episodios, tratamiento, exposición o funcionamiento, y recuadros con las cifras de las fuentes. En el atlas nosológico, el resto de las láminas '
         'está repartido por temas: cada concepto reúne en su ficha las láminas que lo tratan, con un botón que abre su página (apartado «Del libro a las fichas»). '
         'Van incrustados cuatro documentos, que se eligen desde los botones de la ficha: el Breviario del espectro afectivo en su versión ilustrada y en su versión de texto, '
@@ -361,22 +380,22 @@ def ficha_atlas():
     m['desc'] = re.sub(r'(\d),(\d{3})', r'\1.\2', m['desc'])
     f = m['feats']
     f[4] = (f'Índice (p. 2): guía de lectura p. 3; glosario p. 4; capítulos 1–{ncap} en pp. {caps[0]["a"]}–{caps[-2]["z"]}; apéndice pp. {caps[-1]["a"]}–{caps[-1]["z"]}; '
-            f'método, fuentes normativas y catálogo pp. {caps[-1]["z"] + 1}–{an[0] - 1}; anexo de fichas técnicas pp. {an[0]}–{an[1]}; bibliografía verificada pp. {bib[0]}–{bib[1]}')
+            f'método, fuentes normativas y catálogo pp. {caps[-1]["z"] + 1}–{an[0] - 1}; anexo de fichas técnicas pp. {an[0]}–{an[1]}; bibliografía verificada pp. {bib[0]}–{bib[1]}' + (f'; índices y rutas de lectura pp. {idx[0]}–{idx[1]}' if idx else ''))
     c14 = next(c for c in caps if c['num'] == '14')
     f[6] = (f'Capítulo 14 (pp. {c14["a"]}–{c14["z"]}): monografías por fármaco (litio, asenapina, antipsicóticos, eutimizantes, antidepresivos, coadyuvantes y combinaciones) que separan, '
             'con fechas, la evidencia, las autorizaciones y guías, y el discurso de los manuales; en el atlas nosológico, cada monografía es un apartado de la ficha de su fármaco')
-    f[7] = re.sub(r'\(pp\. \d+–\d+\)', '(pp. 239–244)', f[7])
+    f[7] = re.sub(r'\(pp\. \d+–\d+\)', '(pp. 243–248)', f[7])
     m['note'] = (f'Modelo propio de F. J. Segovia Vera: su valor es heurístico y docente, y la geometría es conceptual y sin calibración individual (así lo declara el propio documento). '
         f'Esta edición incrusta la {VER} ({npag:,} páginas, {FECHA}), que sustituye a todas las versiones incrustadas antes. Respecto a la v4.23, amplía el libro con la evidencia de artículos '
-        'y guías originales sobre nosología, manía, depresión bipolar frente a unipolar, curso y polaridad, pronóstico y cognición, genética y neuroprogresión, y tratamientos, y rediseña '
-        'las figuras según el tipo de dato. Lo que el documento afirma sobre criterios, fármacos y fuentes debe contrastarse con sus páginas de método y bibliografía '
+        'y guías originales sobre nosología, manía, depresión bipolar frente a unipolar, curso y polaridad, pronóstico y cognición, genética y neuroprogresión, y tratamientos; rediseña '
+        'las figuras según el tipo de dato, y añade láminas de historia de la melancolía y de la manía, de bipolaridad juvenil, de fármacos sin indicación en el trastorno bipolar y de antiinflamatorios. Lo que el documento afirma sobre criterios, fármacos y fuentes debe contrastarse con sus páginas de método y bibliografía '
         f'(pp. {caps[-1]["z"] + 1}–{an[0] - 1} y {bib[0]}–{bib[1]}) y con las fichas técnicas vigentes.').replace(f'{npag:,}', f'{npag:,}'.replace(',', '.'))
     m['refs'][0] = f'Segovia Vera FJ (2026). Atlas clínico-geométrico del espectro afectivo: nosología, fenomenología, curso, incertidumbre. Edición {VER}, {FECHA} (documento propio, {npag:,} páginas; incrustado en esta edición)'.replace(f'{npag:,}', f'{npag:,}'.replace(',', '.'))
     m['refs'][1] = f'Segovia Vera FJ (2026). Cartas vitales de curso. Atlas clínico-geométrico del espectro afectivo {VER}, {FECHA} (documento propio; incrustado en esta edición)'
     m['refs'][2] = 'Segovia Vera FJ (2026). Breviario del espectro afectivo, ediciones ilustrada y de texto (documento propio; incrustado en esta edición)'
     rec = ' · '.join(['p. 3, guía de lectura con veinte preguntas y sus páginas', 'p. 4, glosario'] +
                      [f'pp. {c["a"]}–{c["z"]}, ' + (f'cap. {c["num"]} ({c["title"][0].lower() + c["title"][1:]})' if c['num'].isdigit() else 'apéndice (lecturas, glosario y método)') for c in caps] +
-                     [f'pp. {caps[-1]["z"] + 1}–{an[0] - 1}, método, fuentes normativas y catálogo de dosieres', f'pp. {an[0]}–{an[1]}, anexo de fichas técnicas', f'pp. {bib[0]}–{bib[1]}, bibliografía verificada'])
+                     [f'pp. {caps[-1]["z"] + 1}–{an[0] - 1}, método, fuentes normativas y catálogo de dosieres', f'pp. {an[0]}–{an[1]}, anexo de fichas técnicas', f'pp. {bib[0]}–{bib[1]}, bibliografía verificada'] + ([f'pp. {idx[0]}–{idx[1]}, índices y rutas de lectura'] if idx else []))
     m['sec'][0] = {'t': 'Recorrido editorial del documento', 'x': f'Según el índice del documento ({VER}, p. 2): {rec}.'}
     links = []
     for c in caps:
@@ -392,7 +411,7 @@ def ficha_atlas():
 ficha_atlas()
 ALL = NODES + OUT
 if WRITE:
-    with open(SRC, 'w', encoding='utf8') as f:
+    with open(SALIDA, 'w', encoding='utf8') as f:
         for n in ALL: f.write(json.dumps(n, ensure_ascii=False) + '\n')
 else:
     json.dump([BY[c['id']] for c in CAT], open('/tmp/claude-0/w/ampliacion_preview.json', 'w'), ensure_ascii=False, indent=1)
