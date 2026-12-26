@@ -55,6 +55,13 @@ window.ATLAS_CFG.TOURS=[
   ['cicl','Ciclotimia.'],['bp3b','Hipomanía breve recurrente (Angst, Zúrich).'],['tempcicl','Temperamentos afectivos (Akiskal).'],['bp3','Viraje por antidepresivos.'],
   ['dmko','Depresión mixta de Koukopoulos.'],['dsm2','El especificador DSM-5 de rasgos mixtos.'],['ind_bipdep','Indicadores de bipolaridad en un episodio depresivo.'],
   ['conv_bip','Conversión de depresión mayor a trastorno bipolar.'],['mapa_integr','El atlas clínico-geométrico del espectro afectivo, v4.0 (PDF incrustado).']]},
+ {t:'La depresión mayor y sus formas: de la categoría al tratamiento',d:'Nosología, formas, curso y tratamiento de las depresiones sin manía ni hipomanía',s:[
+  ['endog','Antes de 1980: la forma endógena frente a la neurótica.'],['dep_neurotica','Qué fue de las depresiones llamadas neuróticas o reactivas.'],['ddm','La categoría que las reunió.'],
+  ['dm_heterogeneidad','Una etiqueta y muchos cuadros distintos.'],['emel','La melancolía, reconocida por sus signos.'],['dpsic','La forma psicótica, con el tratamiento más diferenciado.'],
+  ['ddp','La depresión persistente.'],['eatip','La forma atípica y su reverso metabólico.'],['dsm2','Los rasgos mixtos y la frontera con el espectro bipolar.'],
+  ['sub','Por debajo del umbral.'],['desmoraliz','Lo que se parece a la depresión sin serlo del todo.'],['curso_dm','Duración, recurrencia y cronicidad.'],['suicidio_dm','El riesgo de suicidio.'],
+  ['dep_eleccion_tto','Con qué se empieza.'],['ad_eficacia','Qué tamaño tiene el efecto de los antidepresivos.'],['psicoter_dep','Las psicoterapias, comparadas.'],['potenciacion_dep','Qué hacer cuando falla el primer tratamiento.'],
+  ['ad_mantenimiento','Cuánto mantener y cómo retirar.'],['espectro_dep_mayor','La obra completa, con el PDF incrustado.']]},
  {t:'Chemsex en urgencias y en consulta',d:'Sustancias, complicaciones, evaluación y reducción de daños',s:[
   ['chemsex_s','Definición, contexto y evaluación del chemsex.'],['ghb_gbl','GHB/GBL: margen estrecho, coma y abstinencia grave.'],['mefed','Mefedrona y catinonas.'],['catinonas_nuevas','Catinonas de nueva generación (3-MMC, α-PVP).'],
   ['metanf','Metanfetamina: psicosis y neurotoxicidad.'],['slam','Slamming: consumo inyectado.'],['poppers','Poppers, sildenafilo y otras sustancias del contexto sexual.'],['ketamina_rec','Ketamina recreativa.'],
