@@ -54,7 +54,7 @@ window.ATLAS_CFG.TOURS=[
   ['perris','Leonhard, Angst y Perris separan formas unipolares y bipolares.'],['tb1','Trastorno bipolar I en el DSM-5-TR y la CIE-11.'],['tb2','Trastorno bipolar II: la depresión domina el curso.'],
   ['cicl','Ciclotimia.'],['bp3b','Hipomanía breve recurrente (Angst, Zúrich).'],['tempcicl','Temperamentos afectivos (Akiskal).'],['bp3','Viraje por antidepresivos.'],
   ['dmko','Depresión mixta de Koukopoulos.'],['dsm2','El especificador DSM-5 de rasgos mixtos.'],['ind_bipdep','Indicadores de bipolaridad en un episodio depresivo.'],
-  ['conv_bip','Conversión de depresión mayor a trastorno bipolar.'],['mapa_integr','El atlas clínico-geométrico del espectro afectivo, v4.0 (PDF incrustado).']]},
+  ['conv_bip','Conversión de depresión mayor a trastorno bipolar.'],['mapa_integr','El atlas clínico-geométrico del espectro afectivo (PDF incrustado).']]},
  {t:'La depresión mayor y sus formas: de la categoría al tratamiento',d:'Nosología, formas, curso y tratamiento de las depresiones sin manía ni hipomanía',s:[
   ['endog','Antes de 1980: la forma endógena frente a la neurótica.'],['dep_neurotica','Qué fue de las depresiones llamadas neuróticas o reactivas.'],['ddm','La categoría que las reunió.'],
   ['dm_heterogeneidad','Una etiqueta y muchos cuadros distintos.'],['emel','La melancolía, reconocida por sus signos.'],['dpsic','La forma psicótica, con el tratamiento más diferenciado.'],
