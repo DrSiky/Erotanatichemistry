@@ -55,6 +55,21 @@ const { chromium } = require(process.env.PWP || 'playwright');
   await p.click('[data-fk=""]');
   await p.keyboard.press('Escape');
 
+  // contraste de los colores de sector como texto (≥4,5:1 sobre fondo, papel y papel2) y cambio de tema sin redibujar
+  const tema = async t => { for (let i = 0; i < 3 && (await p.evaluate(() => document.body.classList.contains('dark') ? 'dark' : document.body.classList.contains('eink') ? 'eink' : 'light')) !== t; i++) await p.click('#bTheme'); };
+  await p.goto(U + '#id=esq'); await p.reload(); await p.waitForTimeout(600);
+  await tema('light'); const tit = () => p.$eval('.ename', e => getComputedStyle(e).color); const c0 = await tit();
+  await tema('dark'); const c1 = await tit();
+  ok(c0 !== c1, 'el título de la ficha cambia de tono en oscuro');
+  const bajos = await p.evaluate(() => {
+    const S = document.createElement('i'); document.body.appendChild(S);
+    const lum = v => { S.style.color = 'var(' + v + ')'; const [r, g, b] = getComputedStyle(S).color.match(/[\d.]+/g).map(x => { x /= 255; return x <= .03928 ? x / 12.92 : ((x + .055) / 1.055) ** 2.4; }); return .2126 * r + .7152 * g + .0722 * b; };
+    const out = []; for (const v in ATLAS_CFG.VIEWS) for (const s of ATLAS_CFG.VIEWS[v].sectors) for (const f of ['--bg', '--paper', '--paper2']) { const a = lum('--s-' + v + '-' + s.id), b = lum(f); if ((Math.max(a, b) + .05) / (Math.min(a, b) + .05) < 4.5) out.push(v + '-' + s.id + ' en ' + f); }
+    S.remove(); return out;
+  });
+  ok(!bajos.length, 'colores de sector legibles en oscuro' + (bajos.length ? ': ' + bajos.join(', ') : ''));
+  await tema('light');
+
   await p.goto(U + '#id=mapa_integr'); await p.waitForTimeout(500);
   ok((await p.$$('[data-a=pdf]')).length === 1, 'botón del PDF incrustado');
 

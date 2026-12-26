@@ -396,6 +396,9 @@ body.eink .hubsec{border:2px solid #000}
 const CFG=window.ATLAS_CFG, DATA=window.ATLAS_DATA;
 const NODES=DATA.nodes, BY={};NODES.forEach(n=>BY[n.id]=n);
 const VIEWS=CFG.VIEWS;const VORDER=['nos','sem','eti','ter','hist','idx'];
+// color de sector como variable CSS: c = claro, d = oscuro (solo en pantalla; al imprimir se usa c). El cambio de tema no exige redibujar
+{const cl=[],os=[];for(const v in VIEWS)VIEWS[v].sectors.forEach(s=>{const k='--s-'+v+'-'+s.id;cl.push(k+':'+s.c);os.push(k+':'+(s.d||s.c));s.c='var('+k+')';});
+const e=document.createElement('style');e.textContent=':root{'+cl.join(';')+'}@media screen{body.dark{'+os.join(';')+'}}';document.head.appendChild(e);}
 const VT={nos:'Nosología',sem:'Semiología',eti:'Etiopatogenia',ter:'Terapéutica',hist:'Historia',idx:'Índice'};
 const $=s=>document.querySelector(s);
 const esc=s=>String(s==null?'':s).replace(/[&<>"]/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;'}[c]));
@@ -412,7 +415,7 @@ const SVGNS='http://www.w3.org/2000/svg';
 function el(tag,attrs,par){const e=document.createElementNS(SVGNS,tag);for(const k in attrs)e.setAttribute(k,attrs[k]);if(par)par.appendChild(e);return e;}
 const store={get(k,d){try{const v=localStorage.getItem('atlas2.'+k);return v==null?d:JSON.parse(v);}catch(e){return d;}},set(k,v){try{localStorage.setItem('atlas2.'+k,JSON.stringify(v));}catch(e){}}};
 function secOf(n){const v=VIEWS[n.vw];return v?v.sectors.find(s=>s.id===n.sp):null;}
-function colOf(n){const s=secOf(n);return s?s.c:'#8a6820';}
+function colOf(n){const s=secOf(n);return s?s.c:'var(--accent)';}
 // índice de búsqueda
 const SERIE=NODES.filter(n=>n.serie!=null).sort((a,b)=>a.serie-b.serie);
 NODES.forEach(n=>{n._s=norm([n.n,n.ab,(n.al||[]).join(' '),(n.cie||[]).join(' ')].join(' '));n._t=norm([n.desc,(n.feats||[]).join(' '),n.note,n.tx,(n.sec||[]).map(s=>(s.x||'')+' '+(s.li||[]).join(' ')).join(' ')].join(' '));n._r=norm((n.refs||[]).join(' '));});
