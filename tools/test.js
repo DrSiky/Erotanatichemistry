@@ -12,6 +12,8 @@ const { chromium } = require(process.env.PWP || 'playwright');
   const U = 'file://' + path.join(__dirname, '..', 'atlas_nosologico.html');
   const ok = (c, m) => { console.log((c ? 'ok    ' : 'FALLO ') + m); if (!c) process.exitCode = 1; };
 
+  // registra qué documento y qué página se abren
+  await p.addInitScript(() => { let n = 0; const c = URL.createObjectURL.bind(URL), o = window.open.bind(window); URL.createObjectURL = b => { n = b.size; return c(b); }; window.open = (u, t) => { window.__ult = { u, n }; return o('about:blank', t); }; });
   await p.goto(U); await p.waitForTimeout(900);
   ok(+(await p.textContent('#figN')) > 0, 'figuras cargadas: ' + await p.textContent('#figN'));
   for (const v of ['nos', 'sem', 'eti', 'ter', 'hist', 'idx']) { await p.click('.tab[data-v=' + v + ']'); await p.waitForTimeout(350); }
@@ -70,6 +72,15 @@ const { chromium } = require(process.env.PWP || 'playwright');
 
   await p.goto(U + '#id=mapa_integr'); await p.waitForTimeout(500);
   ok((await p.$$('[data-a=pdf]')).length === 1, 'botón del PDF incrustado');
+
+  await p.goto(U + '#id=emel'); await p.waitForTimeout(400);
+  const obras = await p.$$eval('.sbtn.big[data-a=pdfpage]', x => x.map(e => e.dataset.doc));
+  ok(obras.join() === 'mapa_integr,espectro_dep_mayor', 'una ficha con láminas de dos obras ofrece las dos (' + obras.join(', ') + ')');
+  for (const doc of ['mapa_integr', 'espectro_dep_mayor']) {
+    const [pop] = await Promise.all([p.waitForEvent('popup'), p.click('.sbtn[data-a=pdfpage][data-doc=' + doc + ']')]);
+    const url = await p.evaluate(() => window.__ult); await pop.close();
+    ok(new RegExp('^blob:.*#page=\\d+$').test(url.u) && url.n > 1e5, 'se abre el PDF de ' + doc + ' en su página (' + url.u.split('#')[1] + ', ' + (url.n / 1048576).toFixed(1) + ' MB)');
+  }
 
   ok(!errs.length, 'sin errores de consola' + (errs.length ? ': ' + errs.slice(0, 3).join(' | ') : ''));
   ok(!net.length, 'sin peticiones de red');
