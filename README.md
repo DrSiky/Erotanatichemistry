@@ -15,7 +15,6 @@ No GitHub, a autorização de acesso é feita em **Settings → Collaborators an
 
 Se `DrSiky` já for o proprietário da conta ou da organização, nenhuma autorização adicional é necessária.
 
-## Atlas nosológico: versiones publicadas
+## Atlas nosológico
 
-- `atlas_nosologico.html`: versión principal, generada desde `src/` con `node build.js`. Incluye el atlas clínico-geométrico del espectro afectivo v4.23 con las láminas agrupadas en temas (1.461 nodos).
-- `atlas_nosologico_v423_fichas.html`: variante con el mismo contenido del atlas clínico-geométrico v4.23, pero con una ficha por lámina en lugar de agruparlas en temas (1.691 nodos). Es un archivo fijo; no se regenera desde `src/`.
+- `atlas_nosologico.html`: versión única, generada desde `src/` con `node build.js` (1.432 nodos). Incluye el atlas clínico-geométrico del espectro afectivo v5.19, con las láminas agrupadas en temas, y el espectro depresivo mayor.
