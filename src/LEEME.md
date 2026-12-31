@@ -36,7 +36,7 @@ Cada sector de `config.js` lleva dos colores: `c` (tema claro, e-ink e impresió
 
 ## Reparto espacial
 
-Los mapas radiales se calculan por reglas (función `layout()` del visor, entre `/*LAYOUT>*/` y `/*<LAYOUT*/`): cada anillo recibe un área proporcional a sus nodos, cada sector un ángulo según la densidad de sus celdas (con un mínimo legible) y, dentro de cada celda, cada nodo tiene su propio ángulo y una fila radial. `node tools/densidad.js` informa de la separación mínima entre nodos por vista; `build.js` se detiene si baja de 9 unidades. Para agrupar nodos afines dentro de una celda se puede usar el campo opcional `grp`.
+Los mapas radiales se calculan por reglas (función `layout()` del visor, entre `/*LAYOUT>*/` y `/*<LAYOUT*/`): cada anillo recibe un área proporcional a sus nodos, cada sector un ángulo según la densidad de sus celdas (con un mínimo legible), con un margen lateral que cada vista puede ampliar con `pad` (en grados) en `config.js` y, dentro de cada celda, cada nodo tiene su propio ángulo y una fila radial. `node tools/densidad.js` informa de la separación mínima entre nodos por vista; `build.js` se detiene si baja de 9 unidades. Para agrupar nodos afines dentro de una celda se puede usar el campo opcional `grp`.
 
 La línea temporal (Historia) reparte el eje por épocas y por la densidad real de nodos fechados. Solo llevan año (`y`) los nodos que corresponden a un hito, una obra o una entidad con fecha de origen; los temas de síntesis no se fechan.
 

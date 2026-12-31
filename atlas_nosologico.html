@@ -389,15 +389,15 @@ body.eink .hubsec{border:2px solid #000}
 <div class="modal" id="modal"><div class="mbox" id="mbox"></div></div>
 <script>window.ATLAS_CFG = {
 VIEWS:{
- nos:{t:'Nosología',sub:'Entidades, síndromes y constructos clínicos',center:'Nosología',
+ nos:{t:'Nosología',sub:'Entidades, síndromes y constructos clínicos',center:'Nosología',pad:1.2,
   rings:['Núcleo DSM-5-TR / CIE-11','Especificadores, subtipos y espectro clínico','Modelos clínicos y dimensionales','Constructos fenomenológicos y psicodinámicos','Nosologías clásicas (vigentes e históricas)'],
   sectors:[
    {id:'dep',t:'Depresiva',c:'#1d5c85',d:'#5ba6dd'},{id:'bip',t:'Bipolar',c:'#b03329',d:'#fd7a6a'},{id:'brg',t:'Puente cicloide-esquizoafectiva',st:'Puente cicloide',c:'#1a6b4a',d:'#73ad90'},
-   {id:'psy',t:'Psicótica',c:'#6b1b1e',d:'#c2726f'},{id:'ndev',t:'Neurodesarrollo',st:'Neurodesarr.',c:'#7a5a12',d:'#c09335'},{id:'org',t:'Neurocognitiva y orgánica',st:'Orgánica',c:'#8a3a3a',d:'#d58582'},
-   {id:'sub',t:'Sustancias y adicciones',st:'Sustancias',c:'#a04a10',d:'#ef8950'},{id:'ins',t:'Instintos: alimentación, sueño, sexualidad, impulsos',st:'Instintos',c:'#5d6b1a',d:'#9daf58'},
+   {id:'psy',t:'Psicótica',c:'#6b1b1e',d:'#c2726f'},{id:'ndev',t:'Neurodesarrollo',st:'Neurodesarr.',c:'#7a5a12',d:'#c09335'},{id:'inf',t:'Infancia y adolescencia',st:'Infancia',c:'#2a7a5a',d:'#60c197'},{id:'org',t:'Neurocognitiva y orgánica',st:'Orgánica',c:'#8a3a3a',d:'#d58582'},
+   {id:'ger',t:'Psicogeriatría',c:'#6a5a3a',d:'#b19f7d'},{id:'sub',t:'Sustancias y adicciones',st:'Sustancias',c:'#a04a10',d:'#ef8950'},
+   {id:'ins',t:'Instintos: alimentación, sueño, sexualidad, impulsos',st:'Instintos',c:'#5d6b1a',d:'#9daf58'},
    {id:'tp',t:'Personalidad',c:'#5a3a6a',d:'#a885bb'},{id:'trauma',t:'Trauma y disociación',st:'Trauma',c:'#2a6a7a',d:'#63b2c7'},{id:'som',t:'Somatomorfa y funcional',st:'Somatomorfa',c:'#3d5a70',d:'#81a0b8'},
-   {id:'toc',t:'Obsesivo-compulsiva',st:'Obsesiva',c:'#8a6020',d:'#cc9f61'},{id:'anx',t:'Ansiedad',c:'#5a3a8a',d:'#a582e3'},
-   {id:'inf',t:'Infancia y adolescencia',st:'Infancia',c:'#2a7a5a',d:'#60c197'},{id:'ger',t:'Psicogeriatría',c:'#6a5a3a',d:'#b19f7d'}]},
+   {id:'toc',t:'Obsesivo-compulsiva',st:'Obsesiva',c:'#8a6020',d:'#cc9f61'},{id:'anx',t:'Ansiedad',c:'#5a3a8a',d:'#a582e3'}]},
  sem:{t:'Semiología',sub:'Psicopatología descriptiva por funciones psíquicas',center:'Semiología',
   rings:['Signo operativo (escalas, criterios)','Descripción clínica','Fenomenología (Jaspers, Schneider, Conrad)','Psicopatología clásica e histórica'],
   sectors:[
@@ -578,17 +578,17 @@ function layout(v){const V=VIEWS[v];const ns=NODES.filter(n=>n.vw===v);const nr=
   const rb=[R0];let cum=0;wr.forEach(w=>{cum+=w/wt;rb.push(Math.sqrt(R0*R0+(R1*R1-R0*R0)*cum));});
   const apd=r=>(rb[r]*rb[r]-rb[r-1]*rb[r-1])/2*Math.PI/180;// área por grado del anillo r
   const need={};V.sectors.forEach(s=>{let mx=0,sm=0;for(let r=1;r<=nr;r++){const d=cnt(s.id,r)/apd(r);mx=Math.max(mx,d);sm+=d;}need[s.id]=0.65*mx+0.35*sm/nr;});
-  const gap=1.2;const avail=360-gap*V.sectors.length;const MINA=9;const tot0=V.sectors.reduce((a,s)=>a+need[s.id],0)||1;
+  const gap=1.2,pad=V.pad||0.4;const avail=360-gap*V.sectors.length;const MINA=9;const tot0=V.sectors.reduce((a,s)=>a+need[s.id],0)||1;
   // mínimo legible por sector y reparto del resto según la densidad
   let free=avail-MINA*V.sectors.length;const ang={};V.sectors.forEach(s=>ang[s.id]=MINA+Math.max(0,free)*need[s.id]/tot0);
   let a=-ang[V.sectors[0].id]/2;const secs=[];
   V.sectors.forEach(s=>{const w=ang[s.id];secs.push({s,a0:a,a1:a+w});a+=w+gap;});
   const pos={};
   secs.forEach(({s,a0,a1})=>{for(let r=1;r<=nr;r++){const list=ns.filter(n=>n.sp===s.id&&n.ring===r).sort((x,y)=>String(x.grp||'').localeCompare(String(y.grp||''),'es')||(x.k>y.k?1:x.k<y.k?-1:0)||x.n.localeCompare(y.n,'es'));
-      if(!list.length)continue;const r0=rb[r-1],r1=rb[r];const w=(r1-r0)*0.84,rs=r0+(r1-r0)*0.08;const span=(a1-a0)-0.8;const rm=(r0+r1)/2;const L=rm*span*Math.PI/180;
+      if(!list.length)continue;const r0=rb[r-1],r1=rb[r];const w=(r1-r0)*0.84,rs=r0+(r1-r0)*0.08;const span=(a1-a0)-2*pad;const rm=(r0+r1)/2;const L=rm*span*Math.PI/180;
       let t=Math.max(1,Math.min(list.length,Math.round(Math.sqrt(list.length*w/L))));while(t>1&&w/t<7)t--;const c=Math.ceil(list.length/t);
       // cada nodo tiene su propio ángulo (las etiquetas son radiales y no deben quedar en fila); la fila radial alterna dentro de la celda
-      list.forEach((n,i)=>{const row=i%t;const ang=a0+0.4+span*(i+0.5)/list.length;const rr=rs+w*(t===1?0.5:(row+0.5)/t);
+      list.forEach((n,i)=>{const row=i%t;const ang=a0+pad+span*(i+0.5)/list.length;const rr=rs+w*(t===1?0.5:(row+0.5)/t);
         const p=polar(rr,ang);pos[n.id]={x:p[0],y:p[1],a:ang,r:rr,sp:L/c,tier:row,tiers:t};});}});
   return {secs,pos,nr,bw:(R1-R0)/nr,rb};}
 /*<LAYOUT*/

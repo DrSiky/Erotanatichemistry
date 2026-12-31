@@ -1,14 +1,14 @@
 window.ATLAS_CFG = {
 VIEWS:{
- nos:{t:'Nosología',sub:'Entidades, síndromes y constructos clínicos',center:'Nosología',
+ nos:{t:'Nosología',sub:'Entidades, síndromes y constructos clínicos',center:'Nosología',pad:1.2,
   rings:['Núcleo DSM-5-TR / CIE-11','Especificadores, subtipos y espectro clínico','Modelos clínicos y dimensionales','Constructos fenomenológicos y psicodinámicos','Nosologías clásicas (vigentes e históricas)'],
   sectors:[
    {id:'dep',t:'Depresiva',c:'#1d5c85',d:'#5ba6dd'},{id:'bip',t:'Bipolar',c:'#b03329',d:'#fd7a6a'},{id:'brg',t:'Puente cicloide-esquizoafectiva',st:'Puente cicloide',c:'#1a6b4a',d:'#73ad90'},
-   {id:'psy',t:'Psicótica',c:'#6b1b1e',d:'#c2726f'},{id:'ndev',t:'Neurodesarrollo',st:'Neurodesarr.',c:'#7a5a12',d:'#c09335'},{id:'org',t:'Neurocognitiva y orgánica',st:'Orgánica',c:'#8a3a3a',d:'#d58582'},
-   {id:'sub',t:'Sustancias y adicciones',st:'Sustancias',c:'#a04a10',d:'#ef8950'},{id:'ins',t:'Instintos: alimentación, sueño, sexualidad, impulsos',st:'Instintos',c:'#5d6b1a',d:'#9daf58'},
+   {id:'psy',t:'Psicótica',c:'#6b1b1e',d:'#c2726f'},{id:'ndev',t:'Neurodesarrollo',st:'Neurodesarr.',c:'#7a5a12',d:'#c09335'},{id:'inf',t:'Infancia y adolescencia',st:'Infancia',c:'#2a7a5a',d:'#60c197'},{id:'org',t:'Neurocognitiva y orgánica',st:'Orgánica',c:'#8a3a3a',d:'#d58582'},
+   {id:'ger',t:'Psicogeriatría',c:'#6a5a3a',d:'#b19f7d'},{id:'sub',t:'Sustancias y adicciones',st:'Sustancias',c:'#a04a10',d:'#ef8950'},
+   {id:'ins',t:'Instintos: alimentación, sueño, sexualidad, impulsos',st:'Instintos',c:'#5d6b1a',d:'#9daf58'},
    {id:'tp',t:'Personalidad',c:'#5a3a6a',d:'#a885bb'},{id:'trauma',t:'Trauma y disociación',st:'Trauma',c:'#2a6a7a',d:'#63b2c7'},{id:'som',t:'Somatomorfa y funcional',st:'Somatomorfa',c:'#3d5a70',d:'#81a0b8'},
-   {id:'toc',t:'Obsesivo-compulsiva',st:'Obsesiva',c:'#8a6020',d:'#cc9f61'},{id:'anx',t:'Ansiedad',c:'#5a3a8a',d:'#a582e3'},
-   {id:'inf',t:'Infancia y adolescencia',st:'Infancia',c:'#2a7a5a',d:'#60c197'},{id:'ger',t:'Psicogeriatría',c:'#6a5a3a',d:'#b19f7d'}]},
+   {id:'toc',t:'Obsesivo-compulsiva',st:'Obsesiva',c:'#8a6020',d:'#cc9f61'},{id:'anx',t:'Ansiedad',c:'#5a3a8a',d:'#a582e3'}]},
  sem:{t:'Semiología',sub:'Psicopatología descriptiva por funciones psíquicas',center:'Semiología',
   rings:['Signo operativo (escalas, criterios)','Descripción clínica','Fenomenología (Jaspers, Schneider, Conrad)','Psicopatología clásica e histórica'],
   sectors:[
